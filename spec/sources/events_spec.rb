@@ -80,6 +80,15 @@ RSpec.describe KitchenDashboard::Sources::Events do
     expect(swims.map { [it[:end], it[:who].map { |w| w[:initial] }] }).to contain_exactly([at(9), %w[J M]], [at(10), %w[M]])
   end
 
+  it "gives times in local time whatever the calendar's time zone, so they merge" do
+    utc = ->(h) { (day + h * 3600).utc.strftime("%Y-%m-%dT%H:%M:%SZ") }
+    calendars["family@group.calendar.google.com"] << {"id" => "7", "iCalUID" => "u7", "summary" => "Dinner",
+      "start" => {"dateTime" => utc.(19)}, "end" => {"dateTime" => utc.(21)}}
+
+    dinners = source.call.select { it[:title] == "Dinner" }
+    expect(dinners.map { it.values_at(:start, :end) }).to eq([[at(19), at(21)]])
+  end
+
   it "takes the token from the GOOGLE_TOKEN setting instead of the file when given" do
     allow(settings).to receive_messages(google_token: File.read(token_file), google_token_file: "/nonexistent")
     expect(source.call.size).to eq(3)

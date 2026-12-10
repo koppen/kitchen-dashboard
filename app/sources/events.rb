@@ -43,8 +43,8 @@ module KitchenDashboard
             end
 
             title = e["summary"] || "(uden titel)"
-            start = e["start"]["dateTime"] || e["start"]["date"]
-            stop = e["end"]["dateTime"] || e["end"]["date"]
+            start = local(e["start"])
+            stop = local(e["end"])
             key = [title.strip, start, stop]
             if (prev = seen[key])
               prev[:yes].merge(yes)
@@ -70,6 +70,9 @@ module KitchenDashboard
           e.except(:yes, :no).merge(who:) if who.any?
         end
       end
+
+      # Dates as they are; times in local time, as they come in the calendar's time zone (which can be UTC).
+      def local(t) = t["date"] || Time.iso8601(t["dateTime"]).localtime.iso8601
 
       def items(cal, from, to, bearer)
         q = URI.encode_www_form(
