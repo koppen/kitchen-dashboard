@@ -16,6 +16,16 @@ RSpec.describe KitchenDashboard::Display::Weather do
     expect(weather.hours.map(&:time).first(3)).to eq(%w[10 12 14]) # 2 hours each
   end
 
+  it "shows consecutive slots that look the same once" do
+    h = forecast["hourly"]
+    (10..15).each do |hour|
+      i = h["time"].index(format("2026-06-10T%02d:00", hour))
+      h["weather_code"][i] = 3
+      h["temperature_2m"][i] = 10
+    end
+    expect(weather.hours.map(&:time).first(2)).to eq(%w[10 16])
+  end
+
   it "shows the worst weather of a slot's hours" do
     forecast["hourly"]["weather_code"][forecast["hourly"]["time"].index("2026-06-10T11:00")] = 61
     expect(weather.hours.first.icon).to eq(:rainy)

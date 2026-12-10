@@ -66,14 +66,16 @@ module KitchenDashboard
 
       # From the next full hour, HOUR_STEP hours per slot: the slot's first hour and temperature, and the icon for
       # the worst weather in it (WMO codes grow with severity: clear, cloudy, fog, drizzle, rain, snow, showers, thunder).
+      # Consecutive slots that look the same (icon and temperature) are shown once, as the first of them.
       def build_hours(h, i0)
-        (0...HOURS).filter_map do |n|
+        slots = (0...HOURS).filter_map do |n|
           i = i0 + 1 + n * HOUR_STEP
           next unless h["time"][i + HOUR_STEP - 1]
 
           code = h["weather_code"][i, HOUR_STEP].max
           Hour.new(h["time"][i][11, 2], self.class.icon(code, h["is_day"][i] == 1), "#{h["temperature_2m"][i].round}°")
         end
+        slots.chunk_while { |a, b| a.icon == b.icon && a.temp == b.temp }.map(&:first)
       end
 
       def build_alerts(c, h, i0)
